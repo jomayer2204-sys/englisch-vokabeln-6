@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vokabeln trainieren</title>
+<meta name="description" content="Englisch-Vokabeln spielerisch trainieren: Karteikarten, Memory, Verbinden, Blitzquiz und mehr.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6ff; --card:#ffffff; --text:#1e2340; --muted:#5a6285; --line:#d4d9f0;
+  --accent:#5b4bdb; --accent-text:#fff; --accent-soft:#e8e5ff;
+  --ok:#17784a; --ok-bg:#d9f5e5; --bad:#b0231c; --bad-bg:#fde2df; --gold:#ffc93c;
+  --c1:#ffe3e0; --c2:#fff0c9; --c3:#d9f5e5; --c4:#d7ecff; --c5:#ece0ff; --c6:#ffe0f0; --c7:#d4f5f2; --c8:#ffe7cf; --c9:#e5eaff;
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12152b; --card:#1c2040; --text:#eef0ff; --muted:#aab0d4; --line:#394070; --accent:#9d92ff; --accent-text:#14163a; --accent-soft:#2c2f66;
+    --ok:#7fe0aa; --ok-bg:#173a2b; --bad:#ff9d96; --bad-bg:#4a2220;
+    --c1:#4a2a2a; --c2:#4a4120; --c3:#1f4130; --c4:#223e66; --c5:#3a2f5a; --c6:#4d2a42; --c7:#1d4440; --c8:#553a24; --c9:#2c3466; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Century Gothic","Trebuchet MS","Segoe UI",system-ui,sans-serif;font-size:18px;line-height:1.45}
+header.top{background:linear-gradient(120deg,#5b4bdb,#2fa3e6);color:#fff;padding:14px 16px}
+header.top .in{max-width:820px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.top a{color:#fff;text-decoration:none;font-weight:700;font-size:1.25rem}
+header.top .pts{margin-left:auto;background:rgba(255,255,255,.2);border-radius:999px;padding:4px 14px;font-weight:700;font-size:.95rem}
+main{max-width:820px;margin:0 auto;padding:16px 16px 40px;outline:none}
+h1{font-size:1.5rem;margin:.2em 0 .4em;line-height:1.25}
+h2{font-size:1.2rem;margin:.2em 0 .5em}
+p{margin:.3em 0 .8em}
+.muted{color:var(--muted)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-block;border:0;border-radius:999px;padding:12px 22px;background:var(--accent);color:var(--accent-text);font-weight:700;min-height:48px;text-decoration:none}
+.btn.sec{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn[disabled]{opacity:.45;cursor:default}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.set{display:grid;gap:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+input[type=number]{width:5.2em;border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);min-height:42px}
+input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;border:0;border-radius:var(--radius);padding:14px;min-height:112px;text-decoration:none;color:var(--text);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.tile .ico{font-size:2rem;line-height:1}
+.tile .t{font-weight:700}
+.tile .d{font-size:.8rem;color:var(--muted)}
+.tile:active{transform:translateY(2px);box-shadow:none}
+.t1{background:var(--c1)}.t2{background:var(--c2)}.t3{background:var(--c3)}.t4{background:var(--c4)}.t5{background:var(--c5)}.t6{background:var(--c6)}.t7{background:var(--c7)}.t8{background:var(--c8)}.t9{background:var(--c9)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#5b4bdb,#2fa3e6);border-radius:99px;transition:width .2s}
+.big{font-size:2rem;font-weight:700;line-height:1.2}
+.emo{font-size:3.2rem;line-height:1.1}
+.center{text-align:center}
+/* Karteikarte */
+.flash{width:100%;min-height:230px;border-radius:22px;border:3px solid var(--accent);background:var(--card);padding:18px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;box-shadow:0 5px 0 var(--accent)}
+.flash.back{background:var(--accent-soft)}
+.pageTag{font-size:.8rem;color:var(--muted)}
+.speak{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;min-height:40px}
+/* Memory */
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc{aspect-ratio:3/4;border:2px solid var(--accent);border-radius:14px;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;font-size:.78rem;font-weight:700;line-height:1.15;word-break:break-word;hyphens:auto}
+.mc.open{background:var(--card);color:var(--text)}
+.mc.done{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.mc .e{font-size:2rem}
+.mc.q::before{content:"?";font-size:1.8rem}
+@media (min-width:560px){.mc{font-size:.95rem}}
+/* Verbinden */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cols .col{display:grid;gap:8px;align-content:start}
+.it{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;min-height:52px;text-align:left;display:flex;align-items:center;gap:6px}
+.it .e{font-size:1.9rem;line-height:1}
+.it[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.it.done{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.it.bad{border-color:var(--bad);background:var(--bad-bg)}
+/* Quiz */
+.opts{display:grid;gap:10px;margin-top:10px}
+.opt{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:52px;text-align:left}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.ok::before{content:"✓ ";font-weight:700;color:var(--ok)}
+.opt.bad::before{content:"✗ ";font-weight:700;color:var(--bad)}
+.fb{min-height:1.6em;font-weight:700;margin:10px 0}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.timer{font-weight:700;font-variant-numeric:tabular-nums}
+/* Buchstaben */
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;min-height:56px}
+.slot{width:44px;height:52px;border-bottom:4px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700}
+.letters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.lt{width:48px;height:52px;border-radius:12px;border:2px solid var(--accent);background:var(--accent-soft);font-size:1.5rem;font-weight:700}
+.lt[disabled]{opacity:.25}
+.check li{list-style:none;margin:.2em 0}
+.check ul{padding:0;margin:.4em 0}
+.result .stars{font-size:2rem;letter-spacing:4px}
+footer{max-width:820px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:.85rem}
+footer button{background:none;border:0;color:var(--accent);text-decoration:underline;padding:0;font-size:inherit}
+.qr{display:flex;gap:16px;align-items:center}
+.qr img{width:150px;height:150px;flex:none;background:#fff;padding:6px;border-radius:8px;border:2px solid var(--line)}
+.qr p{margin:0}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a href="#/">📚 Vokabeln trainieren</a>
+  <span class="pts" id="pts"></span>
+</div></header>
+<main id="app" tabindex="-1"></main>
+<footer>
+  <p>Hier trainierst du deine Vokabeln. Es werden keine Namen gespeichert. Dein Fortschritt bleibt nur auf diesem Gerät.
+  <button type="button" id="reset">Fortschritt zurücksetzen</button></p>
+</footer>
+
+<script>
+'use strict';
+
+/* ================= Vokabeln: Seite | Englisch | Deutsch | Bild ================= */
+const RAW = `
+8|at the seaside|am Meer / an der Küste|🏖️
+8|sunny|sonnig|☀️
+8|Spain|Spanien|🇪🇸
+8|stadium|Stadion|🏟️
+8|sentence|Satz|📝
+8|mountain|Berg|⛰️
+8|Turkey|Türkei|🇹🇷
+8|Munich|München|
+8|fantastic|fantastisch|🤩
+8|rainy|regnerisch|🌧️
+8|last week|letzte Woche|⏪
+9|weather|Wetter|⛅
+10|Nice to…|Schön, … (zu)|
+10|Give me five!|Gib mir fünf! / Klatsch ab!|🖐️
+10|guys|Leute / Jungs|👬
+10|yeah|ja / jawohl|🤙
+10|The US|die USA|🗽
+10|I read|ich lese|📖
+11|factory|Fabrik|🏭
+11|easy|einfach / leicht|👌
+11|strict|streng|👮
+11|alone|allein|🧍
+11|at lunchtime|zur Mittagszeit|🥪
+12|(to) join|beitreten / mitmachen|🙌
+12|I'd like to|ich möchte|🙋
+12|interesting|interessant|🧐
+12|also|auch|
+12|adventure|Abenteuer|🏴‍☠️
+12|sports hall|Sporthalle|🏀
+12|(to) act|schauspielern / Theater spielen|🎬
+12|(to) learn|lernen|🎓
+13|Which club?|Welcher Club? / Welche AG?|❓
+13|dream|Traum|🌙
+13|more|mehr|➕
+13|table tennis|Tischtennis|🏓
+13|window|Fenster|🪟
+13|(to) put in|hineintun / hineinstecken|📥
+14|(to) be / feel sorry for|Mitleid haben mit / bedauern|😔
+14|sad|traurig|😢
+14|into the classroom|ins Klassenzimmer|🏫
+14|he sat|er saß|🪑
+14|she felt sad|sie fühlte sich traurig|😞
+14|lonely|einsam|🥺
+14|(to) wait (for)|warten (auf)|⏳
+14|(to) think of / about|denken an / nachdenken über|💭
+14|the next day|am nächsten Tag|📆
+14|(to) look|schauen / aussehen|👀
+14|eye|Auge|👁️
+15|(to) cry|weinen|😭
+15|(to) die|sterben|🥀
+15|that's why|deshalb / darum|
+15|(to) understand|verstehen|💡
+15|just like|genau wie|
+15|better|besser|👍
+16|aunt|Tante|👩‍🦳
+16|(to) meet|treffen / kennenlernen|🤝
+16|dinner|Abendessen|🍽️
+16|veggie|vegetarisch / Gemüse-|🥦
+17|(to) make friends / made|Freunde finden / fand|🧑‍🤝‍🧑
+17|perhaps|vielleicht|🤷
+18|post office|Post / Postamt|📮
+18|jealous (of)|eifersüchtig (auf)|😒
+18|at first|zuerst / am Anfang|1️⃣
+19|smile|lächeln / Lächeln|😊
+19|player|Spieler / Spielerin|⚽
+21|(to) win / won|gewinnen / gewann|🏆
+22|rule|Regel|📜
+22|(to) wear / wore|tragen / trug (Kleidung)|👕
+22|mustn't do|darf nicht tun|🚫
+22|skirt|Rock|
+22|etc.|usw. (und so weiter)|
+23|Oh dear!|Ach du meine Güte! / Oje!|😮
+23|surprised|überrascht|😲
+26|neighbour|Nachbar / Nachbarin|👋
+26|true|wahr / richtig|✅
+26|false|falsch|❌
+26|traffic lights|Ampel|🚦
+27|(to) cross|überqueren|🚸
+27|neighbourhood|Nachbarschaft / Wohngegend|🏘️
+27|hairdresser|Friseur / Friseurin|💇
+27|supermarket|Supermarkt|🛒
+27|bus stop|Bushaltestelle|🚏
+28|festival|Fest / Festival|🎉
+28|more popular|beliebter|⭐
+28|(Great) Britain|(Groß-)Britannien|🇬🇧
+28|without|ohne|
+28|bread|Brot|🍞
+28|the same (as)|der-/die-/dasselbe (wie)|
+28|mineral water|Mineralwasser|💧
+28|(to) try|versuchen / probieren|🤞
+29|firework|Feuerwerk|🎆
+29|in the street|auf der Straße|🏙️
+29|(to) run / ran|rennen / rannte|🏃
+29|(to) be scared (of)|Angst haben (vor)|😨
+29|We'll / We will|wir werden|🔜
+29|(to) lose / lost|verlieren / verlor|📉
+29|(to) worry (about)|sich Sorgen machen (um)|😟
+29|missing|vermisst / fehlend|🔍
+29|friendly|freundlich|🤗
+29|reward|Belohnung|🎁
+30|dog's home|Tierheim für Hunde|🐕
+30|phone call|Anruf|📞
+30|poor|arm|💸
+30|she can't walk well|sie kann nicht gut laufen|🚶‍♀️
+30|(to) be closed|geschlossen sein|🔒
+30|near|nahe / in der Nähe|📍
+30|centre|Zentrum / Mitte|🎯
+30|long|lang|📏
+30|tail|Schwanz|
+30|ear|Ohr|👂
+30|short|kurz|🤏
+31|space|Platz / Raum|
+31|(to) share|teilen|🍰
+32|play|Theaterstück|🎟️
+32|(to) come in|hereinkommen|🛎️
+32|mask|Maske|🎭
+32|(to) put / put|stellen / legen|
+32|toy|Spielzeug|🧸
+32|helper|Helfer / Helferin|🧑‍🔧
+32|(to) stand up / stood up|aufstehen / stand auf|🧍‍♂️
+33|(to) get|bekommen / holen|🤲
+33|(to) collect|sammeln|🧺
+33|(to) stand / stood|stehen / stand|
+33|line|Schlange / Reihe|
+33|if|wenn / falls|❔
+33|50p will do|50 Pence reichen|
+33|penny / pence|Penny / Pence|🪙
+33|(to) like sth. better / best|etwas lieber / am liebsten mögen|❤️
+33|ugly|hässlich|🤢
+34|bonfire|Lagerfeuer|🪵
+34|(to) finish|beenden / fertig werden|🏁
+34|potato / potatoes|Kartoffel / Kartoffeln|🥔
+35|young|jung|🐣
+35|lantern|Laterne|🏮
+35|(to) celebrate|feiern|🥳
+35|biscuit|Keks|🍪
+35|warm|warm|♨️
+36|hot chocolate|heiße Schokolade|🍫
+36|nut|Nuss|🥜
+36|lemonade|Limonade|🍋
+37|(to) drink / drank|trinken / trank|🥤
+38|(to) do better|besser werden / sich verbessern|📈
+38|grass|Gras|🌱
+38|(to) park the car|das Auto parken|🅿️
+38|(to) run around|herumrennen|🏃‍♂️
+38|(to) skateboard|Skateboard fahren|🛹
+38|(to) cycle|Rad fahren|🚴
+39|at least|wenigstens / mindestens|
+39|penfriend|Brieffreund / Brieffreundin|✉️
+39|game|Spiel|🎮
+39|(to) visit|besuchen|
+40|(to) tell sb. the way|jdm. den Weg erklären|🗺️
+40|(to) ask sb. the way|jdn. nach dem Weg fragen|🙋‍♀️
+40|Excuse me,…|Entschuldigung, …|
+40|(to) turn left / right|links / rechts abbiegen|↩️
+40|along|entlang|
+40|for 100 metres|100 Meter weit|
+40|past|vorbei an|🚶
+40|Thank you very much.|Vielen Dank.|🙏
+40|bookshop|Buchhandlung|📚
+40|bank|Bank|🏦
+46|these kids|diese Kinder|🧒
+46|street surfing|Street-Surfen (Skateboard fahren)|🏄
+46|cricket|Kricket|🏏
+47|hand|Hand|✋
+47|up|nach oben / hoch|⬆️
+47|arm|Arm|💪
+48|pasty|Teigtasche / Pastete|🥟
+48|meat|Fleisch|🥩
+48|yum!|lecker! / mmh!|😋
+48|yogurt|Joghurt|🥛
+48|carrot|Karotte / Möhre|🥕
+48|healthy|gesund|💚
+48|junk food|Junkfood|🍔
+48|unhealthy|ungesund|🍟
+50|What's wrong with…?|Was ist los mit …?|
+50|ill|krank|🤒
+50|(to) skive|schwänzen|
+50|maybe|vielleicht|🤷‍♂️
+50|She isn't feeling well.|Ihr geht es nicht gut.|🤕
+50|(to) find out|herausfinden|🔎
+50|(to) have a headache|Kopfschmerzen haben|🤯
+50|doctor|Arzt / Ärztin|👨‍⚕️
+50|I have a sore throat.|Ich habe Halsschmerzen.|😷
+50|I have a temperature.|Ich habe Fieber.|🌡️
+50|you should / you shouldn't|du solltest / du solltest nicht|☝️
+52|I don't feel like it.|Ich habe keine Lust dazu.|🙅
+52|(to) ring / rang|klingeln / anrufen|🔔
+52|disappointed|enttäuscht|😕
+52|kitten|Kätzchen|🐱
+52|(to) miss / like / love sb. so much|jdn. so sehr vermissen / mögen / lieben|💕
+53|chat|plaudern / Chat|💬
+53|(to) have to do sth.|etwas tun müssen|📋
+53|of course|natürlich|✔️
+53|Wait for this.|Warte darauf.|
+53|(to) change|ändern / wechseln|🔄
+53|lifestyle|Lebensstil|
+53|I'm glad.|Ich bin froh.|😄
+54|somebody / someone|jemand|🧑
+54|group|Gruppe|👥
+55|special|besonders|✨
+56|hour|Stunde|🕐
+56|loud|laut|🔊
+56|shopping list|Einkaufsliste|🧾
+56|sugary|zuckerig / süß|🍬
+57|health|Gesundheit|
+57|butter|Butter|🧈
+57|pepper|Pfeffer|🧂
+57|activity|Aktivität|🤸
+57|spoon|Löffel|🥄
+58|tall|groß (Körpergröße)|
+58|hair|Haar / Haare|🦱
+58|glasses|Brille|👓
+58|sporty|sportlich|🏅
+58|ginger|rothaarig / Ingwer|👩‍🦰
+58|spot|Pickel / Fleck|🔴
+58|kind|nett / freundlich|🥰
+58|kind (of)|Art (von)|
+59|(to) describe|beschreiben|🗣️
+59|between|zwischen|↔️
+60|gymnastics|Turnen / Gymnastik|🤸‍♀️
+60|aerobics|Aerobic|💃
+60|difficult|schwierig|😓
+60|judo|Judo|🥋
+60|diving|Tauchen|🤿
+60|climbing|Klettern|🧗
+60|scary|gruselig|👻
+60|skiing|Skifahren|⛷️
+64|(to) message|eine Nachricht schicken|📱
+64|What makes a perfect weekend?|Was macht ein perfektes Wochenende aus?|
+64|(to) prefer sth. to sth.|etwas lieber mögen als etwas anderes|⚖️
+66|magazine|Zeitschrift|🗞️
+66|pocket money|Taschengeld|💰
+66|mean|geizig / gemein|😠
+66|older than me|älter als ich|👴
+66|until|bis|
+66|(to) do chores|Hausarbeit machen|🧽
+66|once|einmal|
+66|twice|zweimal|2️⃣
+66|once a week|einmal pro Woche|🗓️
+67|(to) hoover|staubsaugen|🌀
+67|(to) fill|füllen|🪣
+67|(to) empty|leeren|🫙
+67|dishwasher|Geschirrspüler|🍽
+67|(to) cut|schneiden|✂️
+67|(to) tidy|aufräumen|🧹
+67|(to) do a paper round|Zeitungen austragen|📬
+67|Poor you! / Lucky you!|Du Armer! / Du Glückspilz!|🍀
+67|the meanest parents|die gemeinsten Eltern|👪
+68|ice skating|Eislaufen|⛸️
+68|all day|den ganzen Tag|
+68|(to) be busy|beschäftigt sein|⏰
+68|Let's see.|Mal sehen.|🤔
+68|cheap|billig / günstig|🏷️
+68|It's cheaper than…|Es ist billiger als …|
+68|still|noch / immer noch|
+68|next time|nächstes Mal|➡️
+68|glove|Handschuh|🧤
+68|enough|genug|
+70|It's a deal!|Abgemacht!|
+70|part|Teil|🧩
+70|I'm going to help…|Ich werde helfen …|🤲
+70|out of|aus … heraus / außerhalb von|
+70|newspaper|Zeitung|📰
+70|(to) take|nehmen / mitnehmen|
+70|charity shop|Laden für einen guten Zweck|🏪
+70|charity|Wohltätigkeit / Hilfsorganisation|
+70|second-hand shop|Second-Hand-Laden|👚
+70|those CDs|diese CDs (dort)|💿
+70|nobody|niemand|
+70|wall|Wand / Mauer|🧱
+71|(to) pay / paid|bezahlen / bezahlte|💳
+71|(to) open|öffnen|🔓
+71|door|Tür|🚪
+71|comfortable|bequem|🛋️
+71|dress|Kleid|👚
+71|the 90s|die 90er Jahre|📼
+72|day out / days out|Ausflug / Ausflüge|🚌
+72|adult|Erwachsene / Erwachsener|🧑‍🦳
+72|mile|Meile|🛣️
+72|kilometre|Kilometer|
+72|theatre|Theater|🏛️
+72|winter|Winter|❄️
+73|American|amerikanisch / Amerikaner|
+73|circus|Zirkus|🎪
+73|worse|schlechter / schlimmer|👎
+73|worst|am schlechtesten / am schlimmsten|
+74|mouse / mice|Maus / Mäuse|🐭
+75|(to) go skating|Schlittschuh laufen gehen|🛼
+75|stuff|Zeug / Sachen|
+75|(to) wash|waschen|🧼
+76|talk|Gespräch / Vortrag|🎤
+76|(to) speak / he spoke|sprechen / er sprach|🗨️
+76|(to) speak clearly|deutlich sprechen|📢
+76|(to) show|zeigen|👉
+76|Do you have any questions?|Hast du / Habt ihr Fragen?|🙋‍♂️
+77|interest|Interesse|
+78|crime series|Krimiserie|🕵️
+78|comedy|Komödie|😂
+78|cartoon|Zeichentrickfilm|📺
+78|soap|Seifenoper (TV-Serie)|
+78|reality|Reality-TV|📹
+78|(to) be interested in|interessiert sein an|
+79|(to) vote for sb.|jdn. wählen / für jdn. stimmen|🗳️
+79|leader|Anführer / Anführerin|👑
+79|(to) be good at sth.|gut in etwas sein|🌟
+79|tourist|Tourist / Touristin|📸
+84|national park|Nationalpark|🏞️
+84|south-west|Südwesten|🧭
+84|river|Fluss|🌊
+84|hang-gliding|Drachenfliegen|🪂
+84|mud|Schlamm|🟤
+84|hiking|Wandern|🥾
+84|(to) drive / drove|fahren / fuhr (Auto)|🚗
+84|careful|vorsichtig|⚠️
+84|windy|windig|💨
+84|foggy|neblig|🌫️
+84|hairy|haarig|🐻
+84|(to) enjoy|genießen|😌
+86|it won't rain|es wird nicht regnen|🌤️
+86|(to) rain|regnen|☔
+86|boot|Stiefel|👢
+87|(to) pack|packen|🧳
+87|first-aid kit|Erste-Hilfe-Set|🩹
+87|sleeping bag|Schlafsack|🛌
+87|rucksack|Rucksack|🎒
+87|hairdryer|Haartrockner / Föhn|💇‍♀️
+88|(to) check|prüfen / kontrollieren|☑️
+88|(to) listen carefully|genau zuhören|🎧
+88|Go straight on.|Gehen Sie geradeaus.|⏫
+88|slow|langsam|🐌
+89|safe|sicher|🛡️
+89|(to) leave / left|verlassen / zurücklassen|
+89|track|Pfad / Spur|🛤️
+89|plastic bag|Plastiktüte|🛍️
+89|whistle|Pfeife|🪈
+89|poem|Gedicht|🖋️
+90|bridge|Brücke|🌉
+90|cottage|Häuschen / Ferienhaus|🏡
+90|stone|Stein|🪨
+90|cross|Kreuz|✝️
+90|(to) take a photo|ein Foto machen|📷
+90|Bavarian|bayerisch|🥨
+90|at the top (of)|oben / an der Spitze (von)|🔝
+91|inside|drinnen / innen|🏠
+91|(to) scream|schreien / kreischen|😱
+91|cloudy|bewölkt|☁️
+91|not (…) anything|nichts|
+91|(to) hear / they heard|hören / sie hörten|🦻
+91|side|Seite|
+91|ground|Boden|🌍
+91|she could / she couldn't|sie konnte / sie konnte nicht|
+91|joke|Witz|🤣
+91|Her leg was sore.|Ihr Bein tat weh.|🦵
+91|(to) climb|klettern / steigen|🪜
+92|(to) happen|passieren / geschehen|💥
+92|rubbish|Müll / Abfall|🗑️
+92|rubbish bin|Mülleimer|♻️
+93|forecast|Vorhersage|🌦️
+93|(to) put sth. on|etwas anziehen / aufsetzen|🧢
+93|future|Zukunft|🔮
+93|girlfriend|Freundin (feste)|👧
+93|boyfriend|Freund (fester)|👦
+93|this morning|heute Morgen|🌅
+93|this afternoon|heute Nachmittag|🌞
+93|this evening|heute Abend|🌆
+95|postcard|Postkarte|💌
+95|Denmark|Dänemark|🇩🇰
+95|Sweden|Schweden|🇸🇪
+96|(to) ask sb. about sth.|jdn. nach etwas fragen|
+96|(to) be; you've been|sein; du bist gewesen|
+96|Have you ever been…?|Warst du schon einmal …?|✈️
+96|ever|jemals / je|
+96|Have you ever been to London?|Warst du schon einmal in London?|🎡
+96|Italy|Italien|🇮🇹
+96|a week's / six weeks'|eine Woche / sechs Wochen (lang)|
+97|(to) listen for sth.|auf etwas hören / lauschen|
+97|information (about)|Informationen (über)|ℹ️
+97|(train) station|Bahnhof|🚉
+97|platform|Bahnsteig / Gleis|
+97|train|Zug|🚆
+97|(to) panic|in Panik geraten|
+97|on time|pünktlich|🕰️
+98|(to) correct|verbessern / korrigieren|✏️
+98|lake|See|🏞
+99|over there|dort drüben|
+99|ending|Ende / Schluss|🔚
+99|What's special about him?|Was ist besonders an ihm?|
+99|flag|Flagge / Fahne|🚩
+99|fire|Feuer|🔥
+`;
+
+/* ================= Hilfsfunktionen ================= */
+const app = document.getElementById('app');
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) { if (kid == null || kid === false) continue; el.append(kid.nodeType ? kid : document.createTextNode(kid)); }
+  return el;
+}
+function shuffle(a){ const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
+function norm(s){
+  return s.toLowerCase().replace(/[´`’]/g, "'").replace(/\(to\)\s*/g, '').replace(/[()!?.,…]/g, '').replace(/\s+/g, ' ').trim();
+}
+function lev(a, b){
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+function speak(text){
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const t = text.replace(/\(to\)/g, '').replace(/sb\./g, 'somebody').replace(/sth\./g, 'something').replace(/…/g, '');
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = .9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) { /* kein Ton */ }
+}
+const speakBtn = w => h('button', { type: 'button', class: 'speak', 'aria-label': 'Aussprache anhören', onclick: e => { e.stopPropagation(); speak(w.en); } }, '🔊');
+
+/* ================= Daten ================= */
+const WORDS = RAW.trim().split('\n').map((line, i) => {
+  const [page, en, de, emoji = ''] = line.split('|');
+  const w = { id: i, page: +page, en: en.trim(), de: de.trim(), emoji: emoji.trim() };
+  w.deFirst = w.de.split(' / ')[0];
+  w.acc = w.en.split('/').map(x => norm(x)).filter(Boolean);
+  w.canType = !w.en.includes('/') && !w.en.includes('…') && w.en.length <= 30;
+  w.short = w.en.length <= 20 && w.deFirst.length <= 24;
+  return w;
+});
+const PIC = new Set(["sunny","stadium","mountain","rainy","weather","factory","window","eye","aunt","dinner","post office","traffic lights","hairdresser","supermarket","bus stop","bread","mineral water","firework","ear","toy","mask","potato / potatoes","lantern","biscuit","hot chocolate","nut","lemonade","grass","table tennis","cricket","hand","arm","meat","yogurt","carrot","junk food","doctor","kitten","butter","pepper","spoon","glasses","judo","skiing","magazine","pocket money","dishwasher","glove","door","newspaper","circus","mouse / mice","boot","sleeping bag","rucksack","bridge","cottage","stone","flag","fire","bank","bookshop","train","train station","postcard","lake","river","hiking","hang-gliding","winter","cloudy","windy","foggy","hairdryer","first-aid kit","plastic bag","whistle","rubbish bin","game","ice skating","climbing","diving","cycle","skateboard","run / ran","cry","cut","wash","pay / paid","sad","ill","dog's home","phone call","ugly","sports hall","bonfire","tourist","leader","dress","comedy","cartoon","crime series","tidy","park the car","pack","scream","climb","joke","poem","rubbish","celebrate","win / won","drink / drank","gymnastics","aerobics","scary","wall","pasty","veggie","penfriend","neighbourhood","shopping list","sleeping bag","lemonade","nut","kitten","skateboard","cross","hairy","vote for sb."]);
+WORDS.forEach(w => { w.pic = !!w.emoji && PIC.has(norm(w.en)); });
+const MIN_PAGE = Math.min(...WORDS.map(w => w.page)), MAX_PAGE = Math.max(...WORDS.map(w => w.page));
+const PRESETS = [['Alle Seiten', MIN_PAGE, MAX_PAGE], ['Seite 8–23', 8, 23], ['Seite 26–40', 26, 40], ['Seite 46–60', 46, 60], ['Seite 64–79', 64, 79], ['Seite 84–99', 84, 99]];
+
+/* ================= Speicher ================= */
+const STORE = 'vokabeln-trainieren-v1';
+let S = { from: MIN_PAGE, to: MAX_PAGE, weak: false, points: 0, box: {}, blitz: 0 };
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) { /* ohne Speicher */ }
+function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }
+function bump(id, ok){ const b = S.box[id] || 0; S.box[id] = ok ? Math.min(3, b + 1) : -1; }
+const isWeak = id => S.box[id] === -1;
+const isKnown = id => (S.box[id] || 0) >= 3;
+function award(n){ S.points += n; save(); updatePts(); }
+function level(){ const p = S.points; return p >= 1500 ? 'Champion' : p >= 800 ? 'Profi' : p >= 300 ? 'Entdecker' : 'Starter'; }
+function updatePts(){ document.getElementById('pts').textContent = '⭐ ' + S.points + ' · ' + level(); }
+
+function pool(){
+  let list = WORDS.filter(w => w.page >= S.from && w.page <= S.to);
+  if (S.weak) { const wk = list.filter(w => isWeak(w.id)); if (wk.length) list = wk; }
+  return list;
+}
+function distract(correct, n, key, list){
+  const seen = new Set([key(correct)]); const out = [];
+  for (const w of shuffle(list.length > 8 ? list : WORDS)) {
+    const k = key(w); if (seen.has(k)) continue; seen.add(k); out.push(w); if (out.length === n) break;
+  }
+  return out;
+}
+
+/* ================= Anzeige ================= */
+let timer = null;
+function show(...nodes){ if (timer) { clearInterval(timer); timer = null; } try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* kein Ton */ } app.replaceChildren(...nodes); window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
+function topbar(title, i, n){
+  return [h('h1', { text: title }), n ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.round(100 * i / n) + '%' })) : null];
+}
+function finish(title, correct, total, points, again){
+  award(points); save();
+  const pct = total ? Math.round(100 * correct / total) : 0;
+  show(h('h1', { text: title }),
+    h('div', { class: 'card result center' },
+      h('div', { class: 'stars', 'aria-hidden': 'true', text: pct >= 80 ? '⭐⭐⭐' : pct >= 50 ? '⭐⭐' : '⭐' }),
+      h('p', { class: 'big', text: correct + ' von ' + total + ' richtig' }),
+      h('p', { text: '+' + points + ' Punkte' }),
+      h('p', { class: 'muted', text: pct >= 80 ? 'Super gemacht!' : 'Das trainierst du noch. Probier es gleich nochmal!' })),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', onclick: again, text: 'Nochmal trainieren' }), h('a', { class: 'btn sec', href: '#/', text: 'Zur Übersicht' })));
+}
+function needWords(n){
+  const p = pool();
+  if (p.length >= n) return p;
+  show(h('h1', { text: 'Zu wenige Wörter' }), h('p', { text: 'In diesem Seitenbereich gibt es für dieses Spiel zu wenige passende Wörter. Wähle mehr Seiten aus.' }), h('a', { class: 'btn', href: '#/', text: 'Zur Übersicht' }));
+  return null;
+}
+
+/* ================= Startseite ================= */
+const GAMES = [
+  ['cards', '🃏', 'Karteikarten', 'Wort ansehen, umdrehen, merken', 't1'],
+  ['memory', '🧩', 'Memory', 'Englisch und Deutsch finden', 't2'],
+  ['pmemory', '🖼️', 'Bilder-Memory', 'Bild und Wort finden', 't3'],
+  ['connect', '🔗', 'Zusammenfügen', 'Englisch mit Deutsch verbinden', 't4'],
+  ['pconnect', '🎨', 'Mit Bildern verbinden', 'Bild und Wort zusammenbringen', 't5'],
+  ['blitz', '⚡', 'Blitzquiz', '60 Sekunden, so viele wie möglich', 't6'],
+  ['type', '⌨️', 'Eintippen', 'Deutsch lesen, Englisch schreiben', 't7'],
+  ['letters', '🔤', 'Buchstabensalat', 'Das Wort richtig ordnen', 't8'],
+  ['sentence', '✍️', 'Make a sentence!', 'Einen eigenen Satz schreiben', 't9']
+];
+function renderHome(){
+  const p = pool();
+  const knownN = WORDS.filter(w => w.page >= S.from && w.page <= S.to && isKnown(w.id)).length;
+  const total = WORDS.filter(w => w.page >= S.from && w.page <= S.to).length;
+  const from = h('input', { type: 'number', min: MIN_PAGE, max: MAX_PAGE, value: S.from, 'aria-label': 'von Seite', onchange: e => { S.from = Math.max(MIN_PAGE, Math.min(+e.target.value || MIN_PAGE, S.to)); save(); renderHome(); } });
+  const to = h('input', { type: 'number', min: MIN_PAGE, max: MAX_PAGE, value: S.to, 'aria-label': 'bis Seite', onchange: e => { S.to = Math.min(MAX_PAGE, Math.max(+e.target.value || MAX_PAGE, S.from)); save(); renderHome(); } });
+  const weakN = WORDS.filter(w => isWeak(w.id)).length;
+  show(
+    h('h1', { text: 'Was trainierst du heute?' }),
+    h('div', { class: 'card set' },
+      h('h2', { text: 'Welche Seiten?' }),
+      h('div', { class: 'row' }, 'von Seite', from, 'bis Seite', to),
+      h('div', { class: 'row' }, PRESETS.map(pr => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.from === pr[1] && S.to === pr[2]), onclick: () => { S.from = pr[1]; S.to = pr[2]; save(); renderHome(); } }, pr[0]))),
+      h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.weak, onchange: e => { S.weak = e.target.checked; save(); renderHome(); } }), 'Nur meine Problemwörter (' + weakN + ')'),
+      h('p', { class: 'muted', style: 'margin:0', text: p.length + ' Wörter ausgewählt · schon gelernt: ' + knownN + ' von ' + total })),
+    h('div', { class: 'tiles' }, GAMES.map(g => h('a', { class: 'tile ' + g[4], href: '#/g/' + g[0] }, h('span', { class: 'ico', 'aria-hidden': 'true', text: g[1] }), h('span', { class: 't', text: g[2] }), h('span', { class: 'd', text: g[3] })))),
+    h('div', { class: 'card qr' }, h('img', { src: 'qr-code.png', alt: 'QR-Code zu dieser Seite', width: 150, height: 150 }), h('p', {}, h('b', { text: 'Seite weitergeben' }), h('br'), 'Scanne den Code mit dem Handy oder Tablet, dann öffnet sich diese Seite.')));
+}
+
+/* ================= Karteikarten ================= */
+function gameCards(){
+  const list = needWords(3); if (!list) return;
+  const items = shuffle(list).slice(0, 20); let i = 0, ok = 0, flipped = false;
+  function step(){
+    if (i >= items.length) { finish('Karteikarten', ok, items.length, ok * 3 + 5, gameCards); return; }
+    const w = items[i]; flipped = false;
+    const card = h('button', { type: 'button', class: 'flash', 'aria-live': 'polite', onclick: flip });
+    const btns = h('div', { class: 'actions', style: 'justify-content:center' });
+    function paint(){
+      card.className = 'flash' + (flipped ? ' back' : '');
+      card.replaceChildren(...[
+        w.emoji ? h('span', { class: 'emo', 'aria-hidden': 'true', text: w.emoji }) : null,
+        h('span', { class: 'big', text: flipped ? w.de : w.en }),
+        h('span', { class: 'pageTag', text: 'Seite ' + w.page + (flipped ? '' : ' · tippen zum Umdrehen') })].filter(Boolean));
+      btns.replaceChildren(...(flipped ? [
+        h('button', { type: 'button', class: 'btn sec', onclick: () => { bump(w.id, false); i++; step(); } }, 'Das trainiere ich noch'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { bump(w.id, true); ok++; i++; step(); } }, 'Kann ich!')] : []));
+    }
+    function flip(){ flipped = !flipped; paint(); if (!flipped) speak(w.en); }
+    paint();
+    show(...topbar('Karteikarten', i, items.length), card, h('div', { class: 'row', style: 'margin-top:10px;justify-content:center' }, speakBtn(w)), btns);
+  }
+  step();
+}
+
+/* ================= Memory ================= */
+function gameMemory(pic){
+  let base = pic ? pool().filter(w => w.pic) : pool().filter(w => w.short);
+  if (pic) { const seen = new Set(); base = base.filter(w => !seen.has(w.emoji) && seen.add(w.emoji)); }
+  if (base.length < 6) { needWords(9999); return; }
+  const pairs = shuffle(base).slice(0, Math.min(8, base.length));
+  const cards = shuffle(pairs.flatMap(w => [
+    { id: w.id, w, face: pic ? { e: w.emoji } : { t: w.en } },
+    { id: w.id, w, face: pic ? { t: w.en } : { t: w.deFirst } }]));
+  let open = [], moves = 0, found = 0, lock = false; const missed = new Set();
+  const info = h('p', { class: 'muted', 'aria-live': 'polite' }, 'Züge: 0');
+  const els = cards.map((c, idx) => {
+    const b = h('button', { type: 'button', class: 'mc q', 'aria-label': 'Karte ' + (idx + 1) + ', verdeckt', onclick: () => flip(idx) });
+    return b;
+  });
+  function paint(idx){
+    const c = cards[idx], b = els[idx], shown = open.includes(idx) || c.done;
+    b.className = 'mc ' + (c.done ? 'done' : open.includes(idx) ? 'open' : 'q');
+    b.replaceChildren(shown ? (c.face.e ? h('span', { class: 'e', text: c.face.e }) : c.face.t) : '');
+    b.setAttribute('aria-label', shown ? (c.face.e ? 'Bild ' + c.face.e : c.face.t) : 'Karte ' + (idx + 1) + ', verdeckt');
+  }
+  function flip(idx){
+    if (lock || open.includes(idx) || cards[idx].done) return;
+    open.push(idx); paint(idx);
+    if (cards[idx].face.t && !pic) { if (cards[idx].face.t === cards[idx].w.en) speak(cards[idx].w.en); }
+    if (open.length === 2) {
+      moves++; info.textContent = 'Züge: ' + moves;
+      const [a, b] = open;
+      if (cards[a].id === cards[b].id) { cards[a].done = cards[b].done = true; found++; open = []; paint(a); paint(b); if (found === pairs.length) done(); }
+      else { cards[a].w && missed.add(cards[a].id); missed.add(cards[b].id); lock = true; setTimeout(() => { open = []; lock = false; paint(a); paint(b); }, 900); }
+    }
+  }
+  function done(){
+    pairs.forEach(w => bump(w.id, !missed.has(w.id)));
+    const pts = Math.max(20, 70 - Math.max(0, moves - pairs.length) * 3);
+    setTimeout(() => finish(pic ? 'Bilder-Memory' : 'Memory', pairs.length - Math.min(missed.size, pairs.length) + 0, pairs.length, pts, () => gameMemory(pic)), 500);
+  }
+  show(h('h1', { text: pic ? 'Bilder-Memory' : 'Memory' }), h('p', { class: 'muted', text: pic ? 'Finde das Bild und das passende englische Wort.' : 'Finde das englische Wort und die passende deutsche Übersetzung.' }), info, h('div', { class: 'mem' }, els));
+  cards.forEach((_, i) => paint(i));
+}
+
+/* ================= Zusammenfügen / Mit Bildern verbinden ================= */
+function gameConnect(pic){
+  let base = pic ? pool().filter(w => w.pic) : pool().filter(w => w.short);
+  if (pic) { const seen = new Set(); base = base.filter(w => !seen.has(w.emoji) && seen.add(w.emoji)); }
+  if (base.length < 6) { needWords(9999); return; }
+  const deck = shuffle(base).slice(0, Math.min(18, base.length - base.length % 6 || 6));
+  const rounds = []; for (let i = 0; i < deck.length; i += 6) rounds.push(deck.slice(i, i + 6));
+  let r = 0, mistakes = 0, okTotal = 0, tot = 0; const miss = new Set();
+  function round(){
+    if (r >= rounds.length) { finish(pic ? 'Mit Bildern verbinden' : 'Zusammenfügen', okTotal, tot, Math.max(15, okTotal * 5 - mistakes * 2), () => gameConnect(pic)); return; }
+    const ws = rounds[r]; let left = null, matched = 0;
+    const L = shuffle(ws), R = shuffle(ws);
+    const info = h('p', { class: 'muted', 'aria-live': 'polite' }, 'Runde ' + (r + 1) + ' von ' + rounds.length);
+    const mk = (w, side) => {
+      const b = h('button', { type: 'button', class: 'it', 'aria-pressed': 'false', onclick: () => tap(b, w, side) },
+        side === 'L' && pic ? h('span', { class: 'e', text: w.emoji }) : side === 'L' ? w.en : pic ? w.en : w.deFirst);
+      b.dataset.id = w.id; b.dataset.side = side; return b;
+    };
+    const lb = L.map(w => mk(w, 'L')), rb = R.map(w => mk(w, 'R'));
+    function tap(b, w, side){
+      if (b.classList.contains('done')) return;
+      if (side === 'L') { lb.forEach(x => x.setAttribute('aria-pressed', 'false')); left = { b, w }; b.setAttribute('aria-pressed', 'true'); if (!pic) speak(w.en); return; }
+      if (!left) { info.textContent = 'Tippe zuerst links ein Feld an.'; return; }
+      if (left.w.id === w.id) { left.b.classList.add('done'); b.classList.add('done'); left.b.setAttribute('aria-pressed', 'false'); matched++; okTotal++; if (!miss.has(w.id)) bump(w.id, true); left = null;
+        if (matched === ws.length) { tot += ws.length; r++; setTimeout(round, 700); } }
+      else { mistakes++; miss.add(w.id); miss.add(left.w.id); bump(left.w.id, false); b.classList.add('bad'); left.b.classList.add('bad'); const lbk = left.b; left = null; lb.forEach(x => x.setAttribute('aria-pressed', 'false')); setTimeout(() => { b.classList.remove('bad'); lbk.classList.remove('bad'); }, 600); }
+    }
+    show(...topbar(pic ? 'Mit Bildern verbinden' : 'Zusammenfügen', r, rounds.length), h('p', { class: 'muted', text: pic ? 'Tippe links ein Bild an, dann rechts das passende Wort.' : 'Tippe links ein englisches Wort an, dann rechts die deutsche Übersetzung.' }), info, h('div', { class: 'cols' }, h('div', { class: 'col' }, lb), h('div', { class: 'col' }, rb)));
+  }
+  round();
+}
+
+/* ================= Blitzquiz ================= */
+function gameBlitz(){
+  const list = needWords(6); if (!list) return;
+  let left = 60, score = 0, right = 0, streak = 0, n = 0, locked = false;
+  const head = h('div', { class: 'row', 'aria-live': 'off' });
+  const box = h('div', { class: 'card' });
+  const fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const barI = h('i', { style: 'width:100%' });
+  function renderHead(){ head.replaceChildren(h('span', { class: 'timer', text: '⏱ ' + left + ' s' }), h('span', { text: '⭐ ' + score }), h('span', { text: '🔥 ' + streak }), h('span', { class: 'muted', text: 'Rekord: ' + S.blitz })); barI.style.width = Math.round(100 * left / 60) + '%'; }
+  function next(){
+    locked = false; fb.textContent = ''; fb.className = 'fb';
+    const w = shuffle(list)[0]; const toDe = Math.random() < .5;
+    const wrong = distract(w, 3, toDe ? x => x.deFirst : x => x.en, list);
+    const opts = shuffle([w, ...wrong]);
+    box.replaceChildren(h('p', { class: 'muted', text: toDe ? 'Was heißt das auf Deutsch?' : 'Wie heißt das auf Englisch?' }),
+      h('div', { class: 'row' }, h('span', { class: 'big', text: (toDe ? w.en : w.deFirst) }), toDe ? speakBtn(w) : null),
+      h('div', { class: 'opts' }, opts.map(o => h('button', { type: 'button', class: 'opt', onclick: e => pick(e.currentTarget, o, w, toDe) }, toDe ? o.deFirst : o.en))));
+    n++;
+  }
+  function pick(btn, o, w, toDe){
+    if (locked) return; locked = true;
+    const ok = o.id === w.id; bump(w.id, ok);
+    if (ok) { streak++; right++; score += 10 + Math.min(streak, 5) * 2; btn.classList.add('ok'); fb.textContent = 'Richtig!'; fb.className = 'fb ok'; }
+    else { streak = 0; btn.classList.add('bad'); fb.textContent = 'Richtig wäre: ' + (toDe ? w.deFirst : w.en); fb.className = 'fb bad'; }
+    renderHead(); setTimeout(() => { if (left > 0) next(); }, ok ? 450 : 1100);
+  }
+  show(h('h1', { text: 'Blitzquiz' }), head, h('div', { class: 'bar', 'aria-hidden': 'true' }, barI), box, fb);
+  renderHead(); next();
+  timer = setInterval(() => {
+    left--; renderHead();
+    if (left <= 0) { clearInterval(timer); timer = null; if (score > S.blitz) S.blitz = score; finish('Blitzquiz', right, Math.max(n - 1, right), score, gameBlitz); }
+  }, 1000);
+}
+
+/* ================= Eintippen ================= */
+function gameType(){
+  const list = pool().filter(w => w.canType);
+  if (list.length < 3) { needWords(9999); return; }
+  const items = shuffle(list).slice(0, 10); let i = 0, ok = 0;
+  function step(){
+    if (i >= items.length) { finish('Eintippen', ok, items.length, ok * 6 + 5, gameType); return; }
+    const w = items[i]; let tries = 0, hint = 1;
+    const accept = new Set(); WORDS.filter(x => x.deFirst === w.deFirst || x.id === w.id).forEach(x => x.acc.forEach(a => accept.add(a)));
+    const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Englisches Wort', placeholder: 'Schreibe das englische Wort …' });
+    const fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+    let phase = 0;
+    const go = h('button', { type: 'button', class: 'btn', onclick: () => { if (phase === 0) check(); else { i++; step(); } } }, 'Prüfen');
+    const tip = h('button', { type: 'button', class: 'btn sec', onclick: () => { fb.className = 'fb'; fb.textContent = 'Tipp: ' + w.en.replace(/\(to\)\s*/, '').slice(0, hint) + '…'; hint = Math.min(hint + 1, 4); } }, 'Tipp');
+    function nextBtn(){ phase = 1; go.textContent = 'Weiter'; tip.disabled = true; input.readOnly = true; go.focus(); }
+    function check(){
+      const v = norm(input.value); if (!v) return;
+      if (accept.has(v)) { ok += tries === 0 ? 1 : 0; bump(w.id, tries === 0); fb.className = 'fb ok'; fb.textContent = '✓ Richtig: ' + w.en; speak(w.en); nextBtn(); return; }
+      const near = [...accept].some(a => a.length >= 5 && lev(a, v) <= 1);
+      if (near && tries === 0) { tries++; fb.className = 'fb'; fb.textContent = 'Fast! Achte auf die Schreibweise. Versuch es noch einmal.'; input.focus(); return; }
+      bump(w.id, false); fb.className = 'fb bad'; fb.textContent = '✗ Richtig wäre: ' + w.en; nextBtn();
+    }
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+    show(...topbar('Eintippen', i, items.length),
+      h('div', { class: 'card center' }, w.emoji ? h('div', { class: 'emo', 'aria-hidden': 'true', text: w.emoji }) : null, h('p', { class: 'big', text: w.deFirst }), h('p', { class: 'pageTag', text: 'Seite ' + w.page })),
+      input, fb, h('div', { class: 'actions' }, go, tip));
+    input.focus();
+  }
+  step();
+}
+
+/* ================= Buchstabensalat ================= */
+function gameLetters(){
+  const list = pool().filter(w => /^[a-z]{3,12}$/.test(norm(w.en)) && w.canType && !w.en.includes(' '));
+  if (list.length < 3) { needWords(9999); return; }
+  const items = shuffle(list).slice(0, 8); let i = 0, ok = 0;
+  function step(){
+    if (i >= items.length) { finish('Buchstabensalat', ok, items.length, ok * 7 + 5, gameLetters); return; }
+    const w = items[i]; const word = norm(w.en); let used = [], hinted = false, finished = false;
+    let order = shuffle(word.split('').map((c, k) => ({ c, k }))); if (order.map(x => x.c).join('') === word && word.length > 1) order = order.reverse();
+    const slots = h('div', { class: 'slots', 'aria-live': 'polite' });
+    const lt = h('div', { class: 'letters' });
+    const fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+    const btns = order.map(x => h('button', { type: 'button', class: 'lt', onclick: () => put(x) }, x.c.toUpperCase()));
+    lt.append(...btns);
+    function paint(){
+      slots.replaceChildren(...word.split('').map((_, p) => h('span', { class: 'slot', text: used[p] ? used[p].c.toUpperCase() : '' })));
+      btns.forEach((b, k) => { b.disabled = used.includes(order[k]); });
+      if (used.length === word.length && !finished) {
+        finished = true; const good = used.map(x => x.c).join('') === word;
+        if (good) { fb.className = 'fb ok'; fb.textContent = '✓ ' + w.en; speak(w.en); if (!hinted) ok++; bump(w.id, !hinted); }
+        else { fb.className = 'fb bad'; fb.textContent = '✗ Das war nicht richtig. Richtig wäre: ' + w.en; bump(w.id, false); }
+        undo.disabled = true; tip.disabled = true; btns.forEach(b => { b.disabled = true; }); go.hidden = false;
+      }
+    }
+    function put(x){ if (finished || used.includes(x)) return; used.push(x); paint(); }
+    const undo = h('button', { type: 'button', class: 'btn sec', onclick: () => { if (!finished) { used.pop(); paint(); } } }, '⌫ Zurück');
+    const tip = h('button', { type: 'button', class: 'btn sec', onclick: () => { if (finished) return; hinted = true; used = [order.find(o => o.c === word[0])]; paint(); fb.textContent = 'Tipp: Das Wort beginnt mit „' + word[0].toUpperCase() + '“.'; fb.className = 'fb'; } }, 'Tipp');
+    const go = h('button', { type: 'button', class: 'btn', hidden: true, onclick: () => { i++; step(); } }, 'Weiter');
+    show(...topbar('Buchstabensalat', i, items.length),
+      h('div', { class: 'card center' }, w.emoji ? h('div', { class: 'emo', 'aria-hidden': 'true', text: w.emoji }) : null, h('p', { class: 'big', text: w.deFirst }), h('p', { class: 'pageTag', text: 'Seite ' + w.page })),
+      slots, lt, fb, h('div', { class: 'actions' }, undo, tip, go));
+    paint();
+  }
+  step();
+}
+
+/* ================= Make a sentence! ================= */
+function gameSentence(){
+  const list = pool().filter(w => w.canType && !w.en.includes('?') && !w.en.includes('!') && w.en.length <= 20);
+  if (list.length < 3) { needWords(9999); return; }
+  const items = shuffle(list).slice(0, 5); let i = 0, ok = 0;
+  function step(){
+    if (i >= items.length) { finish('Make a sentence!', ok, items.length, ok * 10 + 5, gameSentence); return; }
+    const w = items[i];
+    const ta = h('textarea', { 'aria-label': 'Dein Satz', placeholder: 'Write your sentence here …' });
+    const res = h('div', { class: 'card check', hidden: true, 'aria-live': 'polite' });
+    let phase = 0;
+    const go = h('button', { type: 'button', class: 'btn', onclick: () => { if (phase === 0) check(); else { i++; step(); } } }, 'Prüfen');
+    function check(){
+      const text = ta.value.trim(); const t = norm(text);
+      const parts = w.acc[0].replace(/\b(sb|sth)\b/g, '').split(' ').filter(x => x.length > 1);
+      const hasWord = parts.length ? parts.every(p => t.includes(p.length > 4 ? p.slice(0, p.length - 1) : p)) : true;
+      const cap = /^[A-ZÄÖÜ]/.test(text), end = /[.!?]$/.test(text), len = text.split(/\s+/).length >= 4;
+      const good = hasWord && cap && end && len;
+      const row = (c, txt) => h('li', { text: (c ? '✓ ' : '✗ ') + txt, style: 'color:' + (c ? 'var(--ok)' : 'var(--bad)') });
+      res.hidden = false; res.replaceChildren(h('ul', {}, row(hasWord, 'Du hast „' + w.en.replace(/\(to\)\s*/, '') + '“ benutzt.'), row(len, 'Dein Satz hat mindestens 4 Wörter.'), row(cap, 'Er beginnt mit einem Großbuchstaben.'), row(end, 'Er endet mit einem Satzzeichen.')),
+        good ? h('p', { class: 'fb ok', text: 'Super Satz!' }) : h('p', { class: 'fb', text: 'Verbessere deinen Satz und prüfe nochmal.' }));
+      if (good) { ok++; bump(w.id, true); ta.readOnly = true; phase = 1; skip.hidden = true; go.textContent = i === items.length - 1 ? 'Ergebnis ansehen' : 'Weiter'; }
+      else if (!go.dataset.skip) { skip.hidden = false; }
+    }
+    const skip = h('button', { type: 'button', class: 'btn sec', hidden: true, onclick: () => { bump(w.id, false); i++; step(); } }, 'Überspringen');
+    show(...topbar('Make a sentence!', i, items.length),
+      h('div', { class: 'card center' }, w.emoji ? h('div', { class: 'emo', 'aria-hidden': 'true', text: w.emoji }) : null, h('p', { class: 'big', text: w.en }), h('p', { class: 'muted', text: w.deFirst + ' · Seite ' + w.page }), speakBtn(w)),
+      h('p', { text: 'Schreibe einen eigenen englischen Satz mit diesem Wort.' }), ta, res, h('div', { class: 'actions' }, go, skip));
+    ta.focus();
+  }
+  step();
+}
+
+/* ================= Router ================= */
+const RUN = { cards: gameCards, memory: () => gameMemory(false), pmemory: () => gameMemory(true), connect: () => gameConnect(false), pconnect: () => gameConnect(true), blitz: gameBlitz, type: gameType, letters: gameLetters, sentence: gameSentence };
+function route(){
+  const hash = (location.hash || '#/').split('?')[0];
+  if (hash.startsWith('#/g/') && RUN[hash.slice(4)]) RUN[hash.slice(4)]();
+  else renderHome();
+}
+window.addEventListener('hashchange', route);
+document.getElementById('reset').addEventListener('click', () => { if (confirm('Möchtest du deinen Fortschritt auf diesem Gerät wirklich löschen?')) { S = { from: MIN_PAGE, to: MAX_PAGE, weak: false, points: 0, box: {}, blitz: 0 }; save(); updatePts(); route(); } });
+updatePts(); route();
+</script>
+</body>
+</html>
