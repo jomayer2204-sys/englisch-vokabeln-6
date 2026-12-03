@@ -41,6 +41,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .set{display:grid;gap:10px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px}
+.hint{color:var(--muted);font-size:.9rem}
+.chip.pg{padding:10px 16px}
 .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
 input[type=number]{width:5.2em;border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);min-height:42px}
 input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
@@ -112,7 +114,7 @@ footer button{background:none;border:0;color:var(--accent);text-decoration:under
 <main id="app" tabindex="-1"></main>
 <footer>
   <p>Hier trainierst du deine Vokabeln. Es werden keine Namen gespeichert. Dein Fortschritt bleibt nur auf diesem Gerät.
-  <button type="button" id="reset">Fortschritt zurücksetzen</button></p>
+  <button type="button" id="reset">Fortschritt zurücksetzen</button><br><span id="stand"></span></p>
 </footer>
 
 <script>
@@ -566,15 +568,15 @@ const PIC = new Set(["sunny","stadium","mountain","rainy","weather","factory","w
 WORDS.forEach(w => { w.pic = !!w.emoji && PIC.has(norm(w.en)); });
 const MIN_PAGE = Math.min(...WORDS.map(w => w.page)), MAX_PAGE = Math.max(...WORDS.map(w => w.page));
 const PAGES = [...new Set(WORDS.map(w => w.page))].sort((a, b) => a - b);
-const PRESETS = [['Alle Seiten', MIN_PAGE, MAX_PAGE], ...PAGES.map(p => ['Seite ' + p, p, p])];
 
 /* ================= Speicher ================= */
 const STORE = 'vokabeln-trainieren-v1';
-let S = { from: MIN_PAGE, to: MAX_PAGE, weak: false, points: 0, box: {}, blitz: 0 };
+let S = { pages: null, seen: null, weak: false, points: 0, box: {}, blitz: 0 };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) { /* ohne Speicher */ }
-/* War vorher "alle Seiten" gewählt (oder ist der gespeicherte Bereich ungültig), wird auch eine neu freigegebene Seite mit ausgewählt. */
-{ const wasAll = S.maxSeen === undefined || (S.from <= MIN_PAGE && S.to >= S.maxSeen); const invalid = S.from < MIN_PAGE || S.to > MAX_PAGE || S.from > S.to;
-  if (wasAll || invalid) { S.from = MIN_PAGE; S.to = MAX_PAGE; } S.maxSeen = MAX_PAGE; }
+/* Gespeicherte Seitenauswahl prüfen. War vorher "alle Seiten" gewählt, wird eine neu freigegebene Seite automatisch mit ausgewählt. */
+{ const sel = Array.isArray(S.pages) ? S.pages.filter(p => PAGES.includes(p)) : [];
+  const hadAll = !Array.isArray(S.seen) || S.seen.every(p => Array.isArray(S.pages) && S.pages.includes(p));
+  S.pages = (hadAll || !sel.length) ? PAGES.slice() : sel; S.seen = PAGES.slice(); }
 function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }
 function bump(id, ok){ const b = S.box[id] || 0; S.box[id] = ok ? Math.min(3, b + 1) : -1; }
 const isWeak = id => S.box[id] === -1;
@@ -584,7 +586,7 @@ function level(){ const p = S.points; return p >= 1500 ? 'Champion' : p >= 800 ?
 function updatePts(){ document.getElementById('pts').textContent = '⭐ ' + S.points + ' · ' + level(); }
 
 function pool(){
-  let list = WORDS.filter(w => w.page >= S.from && w.page <= S.to);
+  let list = WORDS.filter(w => S.pages.includes(w.page));
   if (S.weak) { const wk = list.filter(w => isWeak(w.id)); if (wk.length) list = wk; }
   return list;
 }
@@ -634,19 +636,27 @@ const GAMES = [
 ];
 function renderHome(){
   const p = pool();
-  const knownN = WORDS.filter(w => w.page >= S.from && w.page <= S.to && isKnown(w.id)).length;
-  const total = WORDS.filter(w => w.page >= S.from && w.page <= S.to).length;
-  const from = h('input', { type: 'number', min: MIN_PAGE, max: MAX_PAGE, value: S.from, 'aria-label': 'von Seite', onchange: e => { S.from = Math.max(MIN_PAGE, Math.min(+e.target.value || MIN_PAGE, S.to)); save(); renderHome(); } });
-  const to = h('input', { type: 'number', min: MIN_PAGE, max: MAX_PAGE, value: S.to, 'aria-label': 'bis Seite', onchange: e => { S.to = Math.min(MAX_PAGE, Math.max(+e.target.value || MAX_PAGE, S.from)); save(); renderHome(); } });
+  const knownN = p.filter(w => isKnown(w.id)).length;
+  const allSel = S.pages.length === PAGES.length;
+  const label = allSel ? 'Alle Seiten (' + PAGES[0] + '–' + PAGES[PAGES.length - 1] + ')' : 'Seite ' + S.pages.join(' + ');
+  function pick(pg){
+    if (allSel) S.pages = [pg];
+    else if (S.pages.includes(pg)) S.pages = S.pages.filter(x => x !== pg);
+    else S.pages = [...S.pages, pg].sort((a, b) => a - b);
+    if (!S.pages.length) S.pages = PAGES.slice();
+    save(); renderHome();
+  }
   const weakN = WORDS.filter(w => isWeak(w.id)).length;
   show(
     h('h1', { text: 'Was trainierst du heute?' }),
     h('div', { class: 'card set' },
-      h('h2', { text: 'Welche Seiten?' }),
-      h('div', { class: 'row' }, 'von Seite', from, 'bis Seite', to),
-      h('div', { class: 'row' }, PRESETS.map(pr => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.from === pr[1] && S.to === pr[2]), onclick: () => { S.from = pr[1]; S.to = pr[2]; save(); renderHome(); } }, pr[0]))),
+      h('h2', { text: 'Welche Seite trainierst du?' }),
+      h('div', { class: 'row' },
+        PAGES.map(pg => h('button', { type: 'button', class: 'chip pg', 'aria-pressed': String(!allSel && S.pages.includes(pg)), onclick: () => pick(pg) }, 'Seite ' + pg + ' · ' + WORDS.filter(w => w.page === pg).length + ' Wörter')),
+        h('button', { type: 'button', class: 'chip pg', 'aria-pressed': String(allSel), onclick: () => { S.pages = PAGES.slice(); save(); renderHome(); } }, 'Alle Seiten')),
+      h('p', { class: 'hint', style: 'margin:0', text: 'Tippe eine Seite an. Tippst du noch eine an, kommt sie dazu.' }),
       h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.weak, onchange: e => { S.weak = e.target.checked; save(); renderHome(); } }), 'Nur meine Problemwörter (' + weakN + ')'),
-      h('p', { class: 'muted', style: 'margin:0', text: p.length + ' Wörter ausgewählt · schon gelernt: ' + knownN + ' von ' + total })),
+      h('p', { style: 'margin:0' }, h('b', { text: 'Du trainierst jetzt: ' + label }), h('br'), h('span', { class: 'muted', text: p.length + ' Wörter · schon gelernt: ' + knownN + ' von ' + p.length }))),
     h('div', { class: 'tiles' }, GAMES.map(g => h('a', { class: 'tile ' + g[4], href: '#/g/' + g[0] }, h('span', { class: 'ico', 'aria-hidden': 'true', text: g[1] }), h('span', { class: 't', text: g[2] }), h('span', { class: 'd', text: g[3] })))),
     h('div', { class: 'card qr' }, h('img', { src: 'qr-code.png', alt: 'QR-Code zu dieser Seite', width: 150, height: 150 }), h('p', {}, h('b', { text: 'Seite weitergeben' }), h('br'), 'Scanne den Code mit dem Handy oder Tablet, dann öffnet sich diese Seite.')));
 }
@@ -892,7 +902,8 @@ function route(){
   else renderHome();
 }
 window.addEventListener('hashchange', route);
-document.getElementById('reset').addEventListener('click', () => { if (confirm('Möchtest du deinen Fortschritt auf diesem Gerät wirklich löschen?')) { S = { from: MIN_PAGE, to: MAX_PAGE, weak: false, points: 0, box: {}, blitz: 0 }; save(); updatePts(); route(); } });
+document.getElementById('reset').addEventListener('click', () => { if (confirm('Möchtest du deinen Fortschritt auf diesem Gerät wirklich löschen?')) { S = { pages: PAGES.slice(), seen: PAGES.slice(), weak: false, points: 0, box: {}, blitz: 0 }; save(); updatePts(); route(); } });
+document.getElementById('stand').textContent = 'Freigegeben: Seite ' + SEITEN_VON + ' bis ' + SEITEN_BIS + ' · ' + WORDS.length + ' Wörter';
 updatePts(); route();
 </script>
 </body>
