@@ -233,6 +233,7 @@ const RAW = `
 30|short|kurz|🤏
 31|space|Platz / Raum|
 31|(to) share|teilen|🍰
+32|(to) act|schauspielern / Theater spielen|🎬
 32|play|Theaterstück|🎟️
 32|(to) come in|hereinkommen|🛎️
 32|mask|Maske|🎭
@@ -548,7 +549,7 @@ function speak(text){
 const speakBtn = w => h('button', { type: 'button', class: 'speak', 'aria-label': 'Aussprache anhören', onclick: e => { e.stopPropagation(); speak(w.en); } }, '🔊');
 
 /* ================= Daten ================= */
-const WORDS = RAW.trim().split('\n').map((line, i) => {
+const ALL_WORDS = RAW.trim().split('\n').map((line, i) => {
   const [page, en, de, emoji = ''] = line.split('|');
   const w = { id: i, page: +page, en: en.trim(), de: de.trim(), emoji: emoji.trim() };
   w.deFirst = w.de.split(' / ')[0];
@@ -557,15 +558,20 @@ const WORDS = RAW.trim().split('\n').map((line, i) => {
   w.short = w.en.length <= 20 && w.deFirst.length <= 24;
   return w;
 });
+/* Freigegeben: von "neighbour" (Seite 26) bis "play" (Seite 32). Die ids bleiben die der Gesamtliste. */
+const FIRST_EN = 'neighbour', LAST_EN = 'play';
+const WORDS = ALL_WORDS.slice(ALL_WORDS.findIndex(w => w.en === FIRST_EN), ALL_WORDS.findIndex(w => w.en === LAST_EN) + 1);
 const PIC = new Set(["sunny","stadium","mountain","rainy","weather","factory","window","eye","aunt","dinner","post office","traffic lights","hairdresser","supermarket","bus stop","bread","mineral water","firework","ear","toy","mask","potato / potatoes","lantern","biscuit","hot chocolate","nut","lemonade","grass","table tennis","cricket","hand","arm","meat","yogurt","carrot","junk food","doctor","kitten","butter","pepper","spoon","glasses","judo","skiing","magazine","pocket money","dishwasher","glove","door","newspaper","circus","mouse / mice","boot","sleeping bag","rucksack","bridge","cottage","stone","flag","fire","bank","bookshop","train","train station","postcard","lake","river","hiking","hang-gliding","winter","cloudy","windy","foggy","hairdryer","first-aid kit","plastic bag","whistle","rubbish bin","game","ice skating","climbing","diving","cycle","skateboard","run / ran","cry","cut","wash","pay / paid","sad","ill","dog's home","phone call","ugly","sports hall","bonfire","tourist","leader","dress","comedy","cartoon","crime series","tidy","park the car","pack","scream","climb","joke","poem","rubbish","celebrate","win / won","drink / drank","gymnastics","aerobics","scary","wall","pasty","veggie","penfriend","neighbourhood","shopping list","sleeping bag","lemonade","nut","kitten","skateboard","cross","hairy","vote for sb."]);
 WORDS.forEach(w => { w.pic = !!w.emoji && PIC.has(norm(w.en)); });
 const MIN_PAGE = Math.min(...WORDS.map(w => w.page)), MAX_PAGE = Math.max(...WORDS.map(w => w.page));
-const PRESETS = [['Alle Seiten', MIN_PAGE, MAX_PAGE], ['Seite 8–23', 8, 23], ['Seite 26–40', 26, 40], ['Seite 46–60', 46, 60], ['Seite 64–79', 64, 79], ['Seite 84–99', 84, 99]];
+const PAGES = [...new Set(WORDS.map(w => w.page))].sort((a, b) => a - b);
+const PRESETS = [['Alle Seiten', MIN_PAGE, MAX_PAGE], ...PAGES.map(p => ['Seite ' + p, p, p])];
 
 /* ================= Speicher ================= */
 const STORE = 'vokabeln-trainieren-v1';
 let S = { from: MIN_PAGE, to: MAX_PAGE, weak: false, points: 0, box: {}, blitz: 0 };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) { /* ohne Speicher */ }
+S.from = Math.max(MIN_PAGE, Math.min(S.from, MAX_PAGE)); S.to = Math.min(MAX_PAGE, Math.max(S.to, S.from));
 function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }
 function bump(id, ok){ const b = S.box[id] || 0; S.box[id] = ok ? Math.min(3, b + 1) : -1; }
 const isWeak = id => S.box[id] === -1;
